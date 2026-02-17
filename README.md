@@ -1,0 +1,4 @@
+uv init
+uv python list
+uv venv env --python cpython-3.12.3-linux-x86_64-gnu
+evn\script\activate

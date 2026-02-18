@@ -8,90 +8,41 @@ An AI agent is a program that can make decisions, interact with users, and perfo
 ## What are LangChain and LangGraph?
 - **LangChain** is a Python library that makes it easy to work with language models (like OpenAI's GPT models) in your own applications.
 - **LangGraph** is a library that helps you build workflows (graphs) where each step can use a language model or other logic. It lets you chain together different actions, like asking a question and then analyzing the answer.
-
----
-
-## Step 1: Setting Up Your Environment
-
-Before running the code, make sure you have:
-- Python 3.8 or newer
-- The required packages installed (see `requirments.txt`)
-- An OpenAI API key (get one from https://platform.openai.com/)
-- A `.env` file in your project folder with this line:
-  ```
-  OPENAI_API_KEY="your-api-key-here"
-  ```
-
----
-
-## Step 2: Loading Environment Variables
-
+### 8.1: LLM Call Node
 ```python
-from dotenv import load_dotenv
-import os
-load_dotenv()
-```
-**Explanation:**
-- Loads your API key and other settings from the `.env` file so you don't have to put secrets in your code.
-
----
-
-## Step 3: Checking the API Key
-
-```python
-OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
-if not OPENAI_API_KEY:
-    raise ValueError("OPENAI_API_KEY is missing in your .env")
-os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
-```
-**Explanation:**
-- Gets your API key from the environment.
-- Stops the program if the key is missing, so you don't get confusing errors later.
-
----
-
-## Step 4: Importing LangChain
-
-```python
-from langchain_openai import ChatOpenAI
-```
-**Explanation:**
-- Imports the class that lets you talk to OpenAI's language models.
-
----
-
-## Step 5: Creating a Chat Model
-
-```python
-chat_model = ChatOpenAI(model="gpt-4o-mini", temperature=0.9)
-```
-**Explanation:**
-- Sets up a chatbot using OpenAI's GPT-4o-mini model.
-- `temperature=0.9` means the bot will be creative and varied in its answers.
-
----
-
-## Step 6: Testing the Model
-
-```python
-chat_model.invoke("Hello, how are you?").content
-```
-**Explanation:**
-- Sends a message to the AI and prints the response.
-
----
-
-## Step 7: Defining the Graph State
-
-```python
-from typing import Annotated, TypedDict
-from operator import add
+# Step 8: Define the node function for the language model call.
+# This function takes the current state, sends the conversation to the AI, and returns the new message as a list.
+# Returning a list allows the workflow to append the new message to the conversation history.
 from langchain_core.messages import AnyMessage, AIMessage, HumanMessage
 
 class GraphState(TypedDict):
     messages: Annotated[list[AnyMessage], add]
     lim_calls: int
 ```
+```
+In LangGraph, a "node" is like a step or a station in a workflow. Each node does a specific job. You can think of it like a recipe, where each step (node) does something with the ingredients (data/state) and passes it on.
+
+**Explanation:**
+This function is a node that talks to the AI. It takes the current conversation (the state), sends it to the AI model, and gets a new response. It then returns the new message so it can be added to the conversation history.
+
+**Analogy:**
+Imagine you are texting a friend. You send a message, and your friend replies. This function is like the friend who reads your message and sends a reply back.
+
+**Example:**
+If the conversation so far is:
+```
+messages = [HumanMessage(content="What's the weather?")]
+```
+The function will send this to the AI, and the AI might reply:
+```
+AIMessage(content="It's sunny today!")
+```
+The new state will include both messages.
+
+### 8.2: Token Counter Node
+```python
+# Step 9: Define the node function for counting tokens (words) in the last AI message.
+# This function analyzes the last message, counts the words, and adds a summary message to the conversation.
 **Explanation:**
 Think of the "graph state" as a notebook or a logbook that keeps track of everything that happens in your AI workflow. In our case, it stores:
 - The conversation history (all the messages exchanged so far)
@@ -101,6 +52,22 @@ This is like keeping a chat transcript and a step counter so you always know wha
 
 **Example:**
 If you send two messages to the AI, the state might look like this:
+```
+**Explanation:**
+This function is another node in the workflow. Its job is to look at the last message from the AI, count how many words ("tokens") are in it, and then add a new message to the conversation with that count.
+
+**Analogy:**
+Imagine you have a friend who, after every reply, tells you how many words they just used. This function does exactly that for the AI's response.
+
+**Example:**
+If the last AI message was:
+```
+AIMessage(content="It's sunny today!")
+```
+The function will count 3 words and add a message:
+```
+AIMessage(content="Total token number in generated answer (word count) is 3")
+```
 ```
 {
     "messages": [
@@ -248,8 +215,36 @@ This code builds the workflow:
 **Analogy:**
 Think of this like a relay race: the first runner (AI) finishes and hands the baton to the second runner (token counter), who then finishes the race.
 
+
 **Example:**
 If you start the workflow with the message "Hello!", the AI will reply, and then the token counter will tell you how many words were in the AI's reply.
+
+---
+
+## Step 17: Running the Workflow
+
+Now that your workflow is built and compiled, you can run it by providing an initial state. The initial state should include a list of messages (to start the conversation) and any other required fields.
+
+```python
+# Step 17: Run the workflow by invoking the compiled app with an initial state.
+# The initial state should include a list of messages (start the conversation) and any other required fields.
+result = app.invoke({
+    "messages": [HumanMessage(content="Hi, this is Sunny. Say hello in detail.")]
+})
+```
+**Explanation:**
+- This code starts the workflow with a greeting from the user. The AI will respond, and the token counter will analyze the response.
+
+You can then access the results and print the conversation and analysis:
+
+```python
+# Step 18: Access the messages from the result to see the conversation and analysis.
+result["messages"]
+
+# Step 19: Print each message's content for a readable output of the conversation and token count summary.
+for m in result["messages"]:
+    print(m.content)
+```
 
 ---
 

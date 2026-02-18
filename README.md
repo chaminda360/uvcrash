@@ -7,3 +7,6 @@ activate env
  source env/bin/activate
 
  uv pip install ipykernel
+
+
+  uv pip install -r requirments.txt
